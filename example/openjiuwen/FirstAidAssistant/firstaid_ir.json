@@ -1,0 +1,217 @@
+{
+  "agent": {
+    "name": "FirstAid",
+    "llm_config": null,
+    "tools": [],
+    "state_fields": [
+      {
+        "name": "user_input",
+        "type": "str",
+        "default": null
+      },
+      {
+        "name": "assessment",
+        "type": "str",
+        "default": null
+      },
+      {
+        "name": "immediate_actions",
+        "type": "str",
+        "default": null
+      },
+      {
+        "name": "detailed_guide",
+        "type": "str",
+        "default": null
+      },
+      {
+        "name": "aftercare_advice",
+        "type": "str",
+        "default": null
+      },
+      {
+        "name": "final_output",
+        "type": "str",
+        "default": null
+      }
+    ],
+    "global_vars": [
+      "CONFIG_PATH = Path(__file__).parent / 'config.yaml'"
+    ],
+    "tool_related_vars": [],
+    "tool_map_var_name": null,
+    "initial_inputs": {
+      "user_input": "",
+      "assessment": "",
+      "immediate_actions": "",
+      "detailed_guide": "",
+      "aftercare_advice": "",
+      "final_output": ""
+    },
+    "example_inputs": {
+      "user_input": "",
+      "assessment": "",
+      "immediate_actions": "",
+      "detailed_guide": "",
+      "aftercare_advice": "",
+      "final_output": ""
+    },
+    "dependency_files": []
+  },
+  "workflow": {
+    "entry_node": null,
+    "state_class_name": "FirstAidState",
+    "nodes": [
+      {
+        "name": "assess",
+        "class_name": "AssessComp",
+        "inputs": [
+          "user_input",
+          "messages"
+        ],
+        "outputs": [
+          "assessment",
+          "response"
+        ],
+        "conversion_source": "rule",
+        "has_llm": true,
+        "has_tools": false,
+        "docstring": "节点 1 —— 评估：快速评估伤情与紧急程度",
+        "converted_body": "llm = get_llm()\nmessages = [SystemMessage(content='你是一位经过专业培训的急救指导员。\\n用户会描述一个伤病或紧急情况（可能是烧伤、骨折、中暑、溺水、过敏、心脏骤停等，也可能描述模糊）。\\n\\n请快速评估并输出以下信息：\\n  1. 【情况识别】判断属于哪类急救场景\\n  2. 【紧急程度】分级（🔴 危急-立即拨打120 / 🟡 紧急-需尽快处理 / 🟢 一般-可自行初步处理）\\n  3. 【伤者状态评估】\\n     - 意识是否清醒\\n     - 呼吸是否正常\\n     - 有无大量出血\\n     - 有无其他危险信号\\n  4. 【环境安全提醒】施救者需先确认的安全事项\\n  5. 【是否需要立即拨打急救电话】明确给出建议\\n\\n⚠️ 如判断为危急情况（🔴），请在最开头用醒目方式提示\"请立即拨打 120\"。\\n信息不足时请标注需要进一步确认的内容。'), HumanMessage(content=f'用户说：{inputs['user_input']}')]\nresponse = await self._llm.invoke(\n    messages=messages\n)\nreturn {'assessment': response.content}"
+      },
+      {
+        "name": "immediate",
+        "class_name": "ImmediateComp",
+        "inputs": [
+          "messages",
+          "user_input",
+          "assessment"
+        ],
+        "outputs": [
+          "immediate_actions",
+          "response"
+        ],
+        "conversion_source": "rule",
+        "has_llm": true,
+        "has_tools": false,
+        "docstring": "节点 2 —— 应急：给出第一时间应急措施",
+        "converted_body": "llm = get_llm()\nmessages = [SystemMessage(content='你是一位急救行动指导专家。\\n基于下方的伤情评估，给出第一时间（前 1-3 分钟）最关键的应急措施。\\n\\n要求：\\n  1. 【立即行动】（最重要的 3-5 个步骤，按优先级排列）\\n     - 每步用一句简短有力的指令（如\"用力按压伤口止血\"）\\n     - 标注每步的关键要点\\n  2. 【绝对禁忌】（千万不能做的事，2-3 条）\\n     - 明确说明为什么不能这样做\\n  3. 【急救电话指引】\\n     - 拨打 120 时需要告知的关键信息模板\\n\\n语言要简洁、指令清晰、一看就能执行。\\n这是紧急场景，不需要解释原理，只需要明确的行动指令。'), HumanMessage(content=f'紧急情况描述：{inputs['user_input']}\\n\\n伤情评估：\\n{inputs['assessment']}')]\nresponse = await self._llm.invoke(\n    messages=messages\n)\nreturn {'immediate_actions': response.content}"
+      },
+      {
+        "name": "guide",
+        "class_name": "GuideComp",
+        "inputs": [
+          "immediate_actions",
+          "assessment",
+          "messages"
+        ],
+        "outputs": [
+          "detailed_guide",
+          "response"
+        ],
+        "conversion_source": "rule",
+        "has_llm": true,
+        "has_tools": false,
+        "docstring": "节点 3 —— 指导：提供详细分步急救指导",
+        "converted_body": "llm = get_llm()\nmessages = [SystemMessage(content='你是一位急救培训讲师。\\n在已给出第一时间应急措施后，请提供更详细的急救指导。\\n\\n请包含以下内容：\\n  1. 【详细急救步骤】\\n     - 分步骤编号讲解完整急救流程\\n     - 每步配有具体操作说明（姿势、力度、频率等）\\n     - 标注关键的时间节点和观察指标\\n     - 如涉及 CPR，给出按压位置/深度/频率的精确说明\\n  2. 【所需物品】\\n     - 理想情况下需要的急救物品\\n     - 没有专业物品时的替代方案（身边常见物品）\\n  3. 【不同情况的处理分支】\\n     - 如果伤者情况好转，如何处理\\n     - 如果伤者情况恶化，如何调整\\n     - 等待救护车期间应持续做什么\\n  4. 【特殊人群注意事项】\\n     - 儿童/老人/孕妇如有不同处理方式，请标注\\n\\n信息要准确可靠，基于国际通用急救标准（如红十字会指南）。'), HumanMessage(content=f'伤情评估：\\n{inputs['assessment']}\\n\\n已给出的应急措施：\\n{inputs['immediate_actions']}')]\nresponse = await self._llm.invoke(\n    messages=messages\n)\nreturn {'detailed_guide': response.content}"
+      },
+      {
+        "name": "aftercare",
+        "class_name": "AftercareComp",
+        "inputs": [
+          "immediate_actions",
+          "detailed_guide",
+          "assessment",
+          "messages"
+        ],
+        "outputs": [
+          "aftercare_advice",
+          "response"
+        ],
+        "conversion_source": "rule",
+        "has_llm": true,
+        "has_tools": false,
+        "docstring": "节点 4 —— 后续：后续护理与就医建议",
+        "converted_body": "llm = get_llm()\nmessages = [SystemMessage(content='你是一位全科医学顾问。\\n急救处理之后，请提供后续护理和就医建议。\\n\\n请包含以下内容：\\n  1. 【就医建议】\\n     - 是否需要去医院（急诊/门诊/可观察）\\n     - 应该挂什么科\\n     - 去医院前需要准备什么（证件、描述信息等）\\n  2. 【后续观察要点】\\n     - 接下来 24-72 小时需要观察的症状/指标\\n     - 出现哪些情况必须立即就医\\n  3. 【家庭护理】\\n     - 伤口/患处的日常护理方法\\n     - 用药建议（常见非处方药，标注禁忌）\\n     - 饮食注意事项\\n     - 休息与活动建议\\n  4. 【恢复周期】\\n     - 大致恢复时间预估\\n     - 恢复期间的注意事项\\n  5. 【预防建议】\\n     - 如何避免类似情况再次发生\\n     - 推荐家庭常备的急救物品\\n\\n⚠️ 提醒：以上建议仅供参考，具体用药和治疗请遵医嘱。'), HumanMessage(content=f'伤情评估：\\n{inputs['assessment']}\\n\\n已执行的急救措施：\\n{inputs['immediate_actions']}\\n\\n详细急救过程：\\n{inputs['detailed_guide']}')]\nresponse = await self._llm.invoke(\n    messages=messages\n)\nreturn {'aftercare_advice': response.content}"
+      },
+      {
+        "name": "format",
+        "class_name": "FormatComp",
+        "inputs": [
+          "messages",
+          "user_input",
+          "immediate_actions",
+          "detailed_guide",
+          "assessment",
+          "aftercare_advice"
+        ],
+        "outputs": [
+          "response",
+          "final_output"
+        ],
+        "conversion_source": "rule",
+        "has_llm": true,
+        "has_tools": false,
+        "docstring": "节点 5 —— 格式化：输出最终结构化急救指南",
+        "converted_body": "llm = get_llm()\nmessages = [SystemMessage(content='你是一位急救手册编辑。\\n请将下方所有信息整合为一份清晰、实用的急救指南文档。\\n\\n格式要求（Markdown）：\\n  - 标题：「急救指南」+ 具体伤病类型\\n  - 【⚠️ 紧急程度】：用颜色标签标明（🔴/🟡/🟢）+ 是否需拨打 120\\n  - 【🚨 立即行动】：最关键的 3-5 步应急措施（大字加粗，一目了然）\\n  - 【🚫 绝对禁忌】：千万不能做的事\\n  - 【📋 详细指导】：完整分步急救流程\\n  - 【🧰 所需物品】：急救物品 + 替代方案\\n  - 【🏥 就医建议】：是否就医、挂什么科、准备什么\\n  - 【👀 后续观察】：观察要点 + 危险信号\\n  - 【🏠 家庭护理】：日常护理 + 恢复建议\\n  - 【🛡️ 预防措施】：避免复发 + 家庭急救箱建议\\n  - 末尾：免责声明（本指南仅供参考，不替代专业医疗）\\n\\n语言要求：\\n  - 关键操作步骤简短有力，加粗标注\\n  - 紧急部分放在最前面，一打开就能看到\\n  - 信息准确严谨，不模棱两可\\n  - 适度使用 emoji 辅助快速识别各部分'), HumanMessage(content=f'用户描述：{inputs['user_input']}\\n\\n伤情评估：\\n{inputs['assessment']}\\n\\n应急措施：\\n{inputs['immediate_actions']}\\n\\n详细指导：\\n{inputs['detailed_guide']}\\n\\n后续建议：\\n{inputs['aftercare_advice']}')]\nresponse = await self._llm.invoke(\n    messages=messages\n)\nreturn {'final_output': response.content}"
+      }
+    ],
+    "edges": [
+      {
+        "source": "start",
+        "target": "assess",
+        "is_conditional": false,
+        "condition_func": null,
+        "condition_map": null,
+        "router_name": null
+      },
+      {
+        "source": "assess",
+        "target": "immediate",
+        "is_conditional": false,
+        "condition_func": null,
+        "condition_map": null,
+        "router_name": null
+      },
+      {
+        "source": "immediate",
+        "target": "guide",
+        "is_conditional": false,
+        "condition_func": null,
+        "condition_map": null,
+        "router_name": null
+      },
+      {
+        "source": "guide",
+        "target": "aftercare",
+        "is_conditional": false,
+        "condition_func": null,
+        "condition_map": null,
+        "router_name": null
+      },
+      {
+        "source": "aftercare",
+        "target": "format",
+        "is_conditional": false,
+        "condition_func": null,
+        "condition_map": null,
+        "router_name": null
+      },
+      {
+        "source": "format",
+        "target": "end",
+        "is_conditional": false,
+        "condition_func": null,
+        "condition_map": null,
+        "router_name": null
+      }
+    ]
+  },
+  "stats": {
+    "rule_count": 5,
+    "ai_count": 0,
+    "total_nodes": 5,
+    "total_edges": 6,
+    "total_tools": 0
+  }
+}

@@ -1,0 +1,216 @@
+{
+  "agent": {
+    "name": "Postgrad",
+    "llm_config": null,
+    "tools": [],
+    "state_fields": [
+      {
+        "name": "user_input",
+        "type": "str",
+        "default": null
+      },
+      {
+        "name": "student_profile",
+        "type": "str",
+        "default": null
+      },
+      {
+        "name": "recommendations",
+        "type": "str",
+        "default": null
+      },
+      {
+        "name": "comparison",
+        "type": "str",
+        "default": null
+      },
+      {
+        "name": "study_plan",
+        "type": "str",
+        "default": null
+      },
+      {
+        "name": "final_output",
+        "type": "str",
+        "default": null
+      }
+    ],
+    "global_vars": [
+      "CONFIG_PATH = Path(__file__).parent / 'config.yaml'"
+    ],
+    "tool_related_vars": [],
+    "tool_map_var_name": null,
+    "initial_inputs": {
+      "user_input": "",
+      "student_profile": "",
+      "recommendations": "",
+      "comparison": "",
+      "study_plan": "",
+      "final_output": ""
+    },
+    "example_inputs": {
+      "user_input": "",
+      "student_profile": "",
+      "recommendations": "",
+      "comparison": "",
+      "study_plan": "",
+      "final_output": ""
+    },
+    "dependency_files": []
+  },
+  "workflow": {
+    "entry_node": null,
+    "state_class_name": "PostgradState",
+    "nodes": [
+      {
+        "name": "profile",
+        "class_name": "ProfileComp",
+        "inputs": [
+          "user_input",
+          "messages"
+        ],
+        "outputs": [
+          "student_profile",
+          "response"
+        ],
+        "conversion_source": "rule",
+        "has_llm": true,
+        "has_tools": false,
+        "docstring": "节点 1 —— 画像：分析学生背景与考研意向",
+        "converted_body": "llm = get_llm()\nmessages = [SystemMessage(content='你是一位资深考研规划师，拥有多年择校指导经验。\\n用户会用自然语言描述自己的背景和考研意向。\\n\\n请从用户输入中提取并分析以下信息：\\n  1. 本科院校层次（985 / 211 / 双一流 / 普通一本 / 二本 / 其他）\\n  2. 本科专业\\n  3. 学业成绩（GPA / 排名 / 四六级等）\\n  4. 目标专业方向（是否跨考）\\n  5. 地域偏好（城市 / 省份 / 不限）\\n  6. 院校层次期望（985 / 211 / 双一流 / 不限）\\n  7. 考研动机（学术深造 / 就业提升 / 转行 / 其他）\\n  8. 备考状态（刚开始 / 已复习数月 / 二战等）\\n  9. 自身优势与劣势\\n  10. 其他特殊情况（科研经历、竞赛获奖、工作经验等）\\n\\n请以结构化方式输出。信息不足的维度请合理推断并标注。'), HumanMessage(content=f'用户说：{inputs['user_input']}')]\nresponse = await self._llm.invoke(\n    messages=messages\n)\nreturn {'student_profile': response.content}"
+      },
+      {
+        "name": "match",
+        "class_name": "MatchComp",
+        "inputs": [
+          "user_input",
+          "student_profile",
+          "messages"
+        ],
+        "outputs": [
+          "recommendations",
+          "response"
+        ],
+        "conversion_source": "rule",
+        "has_llm": true,
+        "has_tools": false,
+        "docstring": "节点 2 —— 匹配：推荐目标院校+专业（梯度分布）",
+        "converted_body": "llm = get_llm()\nmessages = [SystemMessage(content='你是一位熟悉全国研究生招生情况的择校专家。\\n基于下方的学生画像，推荐 5 所目标院校及对应专业。\\n\\n推荐要求：\\n  - 按梯度分布：冲刺（1-2 所）、稳妥（2 所）、保底（1 所）\\n  - 每所院校给出：\\n    1. 院校名称 + 所在城市\\n    2. 推荐专业（学硕/专硕）+ 所属学院\\n    3. 该专业的学科评估等级（如 A+/A/B+ 等）\\n    4. 近年大致分数线范围\\n    5. 推荐理由（2-3 句话）\\n    6. 梯度标签（冲刺⭐ / 稳妥✅ / 保底🛡️）\\n\\n确保推荐的院校和专业是真实存在的，信息尽量准确。\\n用编号列表输出。'), HumanMessage(content=f'用户原始输入：{inputs['user_input']}\\n\\n学生画像：\\n{inputs['student_profile']}')]\nresponse = await self._llm.invoke(\n    messages=messages\n)\nreturn {'recommendations': response.content}"
+      },
+      {
+        "name": "compare",
+        "class_name": "CompareComp",
+        "inputs": [
+          "student_profile",
+          "recommendations",
+          "messages"
+        ],
+        "outputs": [
+          "response",
+          "comparison"
+        ],
+        "conversion_source": "rule",
+        "has_llm": true,
+        "has_tools": false,
+        "docstring": "节点 3 —— 对比：多维度详细对比各推荐院校",
+        "converted_body": "llm = get_llm()\nmessages = [SystemMessage(content='你是一位考研信息分析专家。\\n请对下方推荐的 5 所院校进行多维度详细对比分析。\\n\\n对比维度：\\n  1. 院校综合实力（全国排名、学科实力）\\n  2. 报考难度（报录比、分数线趋势、复试差额比）\\n  3. 初试科目（公共课 + 专业课，标注考数几/考哪些专业课）\\n  4. 导师资源（知名导师、课题组科研方向）\\n  5. 就业前景（毕业去向、薪资水平、地域就业优势）\\n  6. 读研体验（学制、奖助学金、住宿条件、城市生活成本）\\n  7. 竞争压力指数（综合以上因素给出 1-10 分）\\n\\n请以对比表格 + 文字点评的形式输出。\\n最后给出综合推荐排名和简要推荐理由。'), HumanMessage(content=f'学生画像：\\n{inputs['student_profile']}\\n\\n推荐院校列表：\\n{inputs['recommendations']}')]\nresponse = await self._llm.invoke(\n    messages=messages\n)\nreturn {'comparison': response.content}"
+      },
+      {
+        "name": "plan",
+        "class_name": "PlanComp",
+        "inputs": [
+          "student_profile",
+          "comparison",
+          "messages"
+        ],
+        "outputs": [
+          "response",
+          "study_plan"
+        ],
+        "conversion_source": "rule",
+        "has_llm": true,
+        "has_tools": false,
+        "docstring": "节点 4 —— 规划：为首选院校生成备考策略",
+        "converted_body": "llm = get_llm()\nmessages = [SystemMessage(content='你是一位经验丰富的考研备考规划师。\\n基于下方的院校对比结果，选择综合推荐排名第一的院校，\\n为学生制定一份针对性的备考规划建议。\\n\\n规划内容：\\n  1. 【各科备考策略】\\n     - 政治：推荐教材/网课 + 时间安排\\n     - 英语（一/二）：各模块复习重点和方法\\n     - 数学（如需要）：复习阶段划分和建议\\n     - 专业课：参考书目、真题获取渠道、复习方法\\n  2. 【时间线规划】\\n     - 基础阶段（目标 + 任务）\\n     - 强化阶段（目标 + 任务）\\n     - 冲刺阶段（目标 + 任务）\\n     - 考前阶段（目标 + 任务）\\n  3. 【信息收集建议】\\n     - 目标院校官方信息获取渠道\\n     - 历年真题 / 大纲变动关注\\n     - 学长学姐经验帖获取方式\\n  4. 【心态与生活】\\n     - 作息建议\\n     - 心态调节方法\\n     - 是否建议报班\\n  5. 【复试提前准备】\\n     - 简历/自我介绍准备\\n     - 科研经历梳理\\n     - 英语口语准备\\n\\n规划要切实可行，考虑学生的实际背景和时间。'), HumanMessage(content=f'学生画像：\\n{inputs['student_profile']}\\n\\n院校对比结果：\\n{inputs['comparison']}')]\nresponse = await self._llm.invoke(\n    messages=messages\n)\nreturn {'study_plan': response.content}"
+      },
+      {
+        "name": "format",
+        "class_name": "FormatComp",
+        "inputs": [
+          "user_input",
+          "comparison",
+          "messages",
+          "student_profile",
+          "study_plan",
+          "recommendations"
+        ],
+        "outputs": [
+          "final_output",
+          "response"
+        ],
+        "conversion_source": "rule",
+        "has_llm": true,
+        "has_tools": false,
+        "docstring": "节点 5 —— 格式化：输出最终择校报告",
+        "converted_body": "llm = get_llm()\nmessages = [SystemMessage(content='你是一位专业的教育咨询报告编辑。\\n请将下方所有分析内容整合为一份完整的考研择校报告。\\n\\n格式要求（Markdown）：\\n  - 标题：「考研择校方案 —— 为你量身定制」\\n  - 「个人画像」：简洁呈现学生背景要点\\n  - 「择校推荐」：按梯度列出 5 所推荐院校，每所附简要理由\\n  - 「对比分析」：核心维度对比表格 + 点评\\n  - 「首选方案」：标明最推荐的院校+专业及推荐理由\\n  - 「备考规划」：分科策略 + 时间线规划\\n  - 「信息锦囊」：实用信息收集渠道和工具\\n  - 「寄语」：一段温暖鼓励的结尾\\n\\n语言要求：\\n  - 专业但亲切，像一位靠谱的学长在指导你\\n  - 关键信息用加粗标注\\n  - 适度使用 emoji 提升可读性\\n  - 数据和结论要清晰明确'), HumanMessage(content=f'用户说：{inputs['user_input']}\\n\\n学生画像：\\n{inputs['student_profile']}\\n\\n择校推荐：\\n{inputs['recommendations']}\\n\\n对比分析：\\n{inputs['comparison']}\\n\\n备考规划：\\n{inputs['study_plan']}')]\nresponse = await self._llm.invoke(\n    messages=messages\n)\nreturn {'final_output': response.content}"
+      }
+    ],
+    "edges": [
+      {
+        "source": "start",
+        "target": "profile",
+        "is_conditional": false,
+        "condition_func": null,
+        "condition_map": null,
+        "router_name": null
+      },
+      {
+        "source": "profile",
+        "target": "match",
+        "is_conditional": false,
+        "condition_func": null,
+        "condition_map": null,
+        "router_name": null
+      },
+      {
+        "source": "match",
+        "target": "compare",
+        "is_conditional": false,
+        "condition_func": null,
+        "condition_map": null,
+        "router_name": null
+      },
+      {
+        "source": "compare",
+        "target": "plan",
+        "is_conditional": false,
+        "condition_func": null,
+        "condition_map": null,
+        "router_name": null
+      },
+      {
+        "source": "plan",
+        "target": "format",
+        "is_conditional": false,
+        "condition_func": null,
+        "condition_map": null,
+        "router_name": null
+      },
+      {
+        "source": "format",
+        "target": "end",
+        "is_conditional": false,
+        "condition_func": null,
+        "condition_map": null,
+        "router_name": null
+      }
+    ]
+  },
+  "stats": {
+    "rule_count": 5,
+    "ai_count": 0,
+    "total_nodes": 5,
+    "total_edges": 6,
+    "total_tools": 0
+  }
+}

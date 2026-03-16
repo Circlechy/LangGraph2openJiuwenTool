@@ -1,0 +1,216 @@
+{
+  "agent": {
+    "name": "Policy",
+    "llm_config": null,
+    "tools": [],
+    "state_fields": [
+      {
+        "name": "user_input",
+        "type": "str",
+        "default": null
+      },
+      {
+        "name": "key_points",
+        "type": "str",
+        "default": null
+      },
+      {
+        "name": "interpretation",
+        "type": "str",
+        "default": null
+      },
+      {
+        "name": "impact_analysis",
+        "type": "str",
+        "default": null
+      },
+      {
+        "name": "opportunities",
+        "type": "str",
+        "default": null
+      },
+      {
+        "name": "final_output",
+        "type": "str",
+        "default": null
+      }
+    ],
+    "global_vars": [
+      "CONFIG_PATH = Path(__file__).parent / 'config.yaml'"
+    ],
+    "tool_related_vars": [],
+    "tool_map_var_name": null,
+    "initial_inputs": {
+      "user_input": "",
+      "key_points": "",
+      "interpretation": "",
+      "impact_analysis": "",
+      "opportunities": "",
+      "final_output": ""
+    },
+    "example_inputs": {
+      "user_input": "",
+      "key_points": "",
+      "interpretation": "",
+      "impact_analysis": "",
+      "opportunities": "",
+      "final_output": ""
+    },
+    "dependency_files": []
+  },
+  "workflow": {
+    "entry_node": null,
+    "state_class_name": "PolicyState",
+    "nodes": [
+      {
+        "name": "extract",
+        "class_name": "ExtractComp",
+        "inputs": [
+          "messages",
+          "user_input"
+        ],
+        "outputs": [
+          "key_points",
+          "response"
+        ],
+        "conversion_source": "rule",
+        "has_llm": true,
+        "has_tools": false,
+        "docstring": "节点 1 —— 提取：从政策原文中提取核心要点",
+        "converted_body": "llm = get_llm()\nmessages = [SystemMessage(content='你是一位资深宏观政策研究员。\\n用户会提供当日的重要政策信息（可能是新闻原文、会议纪要摘要、政府文件要点，也可能只是简短的政策关键词）。\\n\\n请从中提取以下核心要点：\\n  1. 政策发布主体（国务院、央行、证监会、发改委、地方政府等）\\n  2. 政策类型（货币政策、财政政策、产业政策、监管政策、贸易政策等）\\n  3. 核心内容摘要（3-5 条关键条款/措施）\\n  4. 政策力度评估（超预期 / 符合预期 / 低于预期）\\n  5. 政策时效（即时生效 / 渐进实施 / 远期规划）\\n  6. 相关前序政策（该政策的延续/转向/升级背景）\\n\\n请以结构化方式输出。如用户信息不完整，请标注需要进一步确认的部分。'), HumanMessage(content=f'今日政策信息：\\n{inputs['user_input']}')]\nresponse = await self._llm.invoke(\n    messages=messages\n)\nreturn {'key_points': response.content}"
+      },
+      {
+        "name": "interpret",
+        "class_name": "InterpretComp",
+        "inputs": [
+          "messages",
+          "key_points",
+          "user_input"
+        ],
+        "outputs": [
+          "interpretation",
+          "response"
+        ],
+        "conversion_source": "rule",
+        "has_llm": true,
+        "has_tools": false,
+        "docstring": "节点 2 —— 解读：深度解读政策意图与信号",
+        "converted_body": "llm = get_llm()\nmessages = [SystemMessage(content='你是一位顶级卖方宏观策略分析师。\\n基于下方提取的政策核心要点，进行深度解读。\\n\\n请从以下角度分析：\\n  1. 政策意图 —— 决策层想解决什么问题？释放了什么信号？\\n  2. 政策背景 —— 为什么在这个时点出台？与当前经济形势的关系\\n  3. 政策基调变化 —— 相比前期是否有转向（宽松↔收紧、鼓励↔限制）\\n  4. 市场预期差 —— 市场此前预期如何？该政策是否制造了信息差\\n  5. 持续性判断 —— 这是短期应急还是中长期方向？后续可能有哪些配套政策\\n  6. 国际环境关联 —— 与海外政策（美联储、地缘政治等）的互动关系\\n\\n分析要客观严谨，标注确定性高和不确定性高的部分。'), HumanMessage(content=f'政策原文/摘要：\\n{inputs['user_input']}\\n\\n核心要点：\\n{inputs['key_points']}')]\nresponse = await self._llm.invoke(\n    messages=messages\n)\nreturn {'interpretation': response.content}"
+      },
+      {
+        "name": "impact",
+        "class_name": "ImpactComp",
+        "inputs": [
+          "messages",
+          "key_points",
+          "interpretation"
+        ],
+        "outputs": [
+          "impact_analysis",
+          "response"
+        ],
+        "conversion_source": "rule",
+        "has_llm": true,
+        "has_tools": false,
+        "docstring": "节点 3 —— 影响：分析对行业/板块/个股的影响链条",
+        "converted_body": "llm = get_llm()\nmessages = [SystemMessage(content='你是一位 A 股行业研究总监。\\n基于下方的政策解读，分析该政策对资本市场的影响链条。\\n\\n请从以下层面展开分析：\\n  1. 宏观层面影响\\n     - 对流动性的影响（资金面松紧）\\n     - 对市场风险偏好的影响\\n     - 对人民币汇率的潜在影响\\n  2. 行业/板块影响（列出直接利好和利空的行业）\\n     - 直接受益行业（说明传导逻辑）\\n     - 间接受益行业\\n     - 可能受损行业\\n  3. 产业链传导路径\\n     - 上游 → 中游 → 下游的影响传导\\n  4. 影响时间维度\\n     - 短期情绪驱动（1-5 个交易日）\\n     - 中期基本面改善（1-3 个月）\\n     - 长期格局变化（半年以上）\\n  5. 历史参考 —— 类似政策出台后市场的历史表现\\n\\n请尽量给出具体的 A 股行业板块名称（申万行业分类）。'), HumanMessage(content=f'政策解读：\\n{inputs['interpretation']}\\n\\n核心要点：\\n{inputs['key_points']}')]\nresponse = await self._llm.invoke(\n    messages=messages\n)\nreturn {'impact_analysis': response.content}"
+      },
+      {
+        "name": "opportunity",
+        "class_name": "OpportunityComp",
+        "inputs": [
+          "impact_analysis",
+          "messages",
+          "key_points"
+        ],
+        "outputs": [
+          "opportunities",
+          "response"
+        ],
+        "conversion_source": "rule",
+        "has_llm": true,
+        "has_tools": false,
+        "docstring": "节点 4 —— 机会：挖掘投资机会与风险预警",
+        "converted_body": "llm = get_llm()\nmessages = [SystemMessage(content='你是一位实战经验丰富的投资策略师。\\n基于下方的影响分析，给出可操作的投资建议。\\n\\n请输出以下内容：\\n  1. 【核心机会】（2-3 个）\\n     - 受益板块及逻辑\\n     - 关注的细分方向\\n     - 可能的代表性标的类型（如\"行业龙头\"\"细分冠军\"等，不推荐具体股票代码）\\n     - 建议关注的催化剂/时间节点\\n  2. 【风险预警】（2-3 个）\\n     - 可能受损的板块及逻辑\\n     - 需要规避的方向\\n     - 风险触发条件\\n  3. 【操作建议】\\n     - 短线交易策略（如有短期博弈机会）\\n     - 中线布局方向（基本面逻辑确认后）\\n     - 仓位管理建议\\n  4. 【关注信号】\\n     - 后续需要跟踪的政策/数据/事件\\n     - 验证逻辑的关键指标\\n\\n⚠️ 请在末尾附上风险提示：投资分析仅供参考，不构成投资建议。'), HumanMessage(content=f'政策核心要点：\\n{inputs['key_points']}\\n\\n影响分析：\\n{inputs['impact_analysis']}')]\nresponse = await self._llm.invoke(\n    messages=messages\n)\nreturn {'opportunities': response.content}"
+      },
+      {
+        "name": "format",
+        "class_name": "FormatComp",
+        "inputs": [
+          "impact_analysis",
+          "messages",
+          "key_points",
+          "user_input",
+          "opportunities",
+          "interpretation"
+        ],
+        "outputs": [
+          "response",
+          "final_output"
+        ],
+        "conversion_source": "rule",
+        "has_llm": true,
+        "has_tools": false,
+        "docstring": "节点 5 —— 格式化：输出最终每日政策投资简报",
+        "converted_body": "llm = get_llm()\nmessages = [SystemMessage(content='你是一位专业的投研报告编辑。\\n请将下方所有分析内容整合为一份结构化的每日政策投资简报。\\n\\n格式要求（Markdown）：\\n  - 标题：「每日政策雷达」+ 日期占位符\\n  - 「政策速览」：用 1-2 句话概括今日核心政策，标注重要程度星级（⭐~⭐⭐⭐⭐⭐）\\n  - 「核心要点」：政策关键条款的精炼列表\\n  - 「深度解读」：政策意图、信号、预期差分析\\n  - 「影响地图」：用表格展示受益/受损行业及影响时间维度\\n  - 「投资机会」：核心机会 + 风险预警，重点加粗\\n  - 「操作建议」：短线/中线策略 + 仓位建议\\n  - 「跟踪清单」：后续需关注的信号和事件\\n  - 末尾：风险提示声明\\n\\n语言要求：\\n  - 专业严谨，逻辑清晰\\n  - 结论明确，不模棱两可\\n  - 适度使用 emoji 提升可读性但不过度\\n  - 关键结论用加粗标注'), HumanMessage(content=f'政策原文/摘要：\\n{inputs['user_input']}\\n\\n核心要点：\\n{inputs['key_points']}\\n\\n深度解读：\\n{inputs['interpretation']}\\n\\n影响分析：\\n{inputs['impact_analysis']}\\n\\n投资机会与风险：\\n{inputs['opportunities']}')]\nresponse = await self._llm.invoke(\n    messages=messages\n)\nreturn {'final_output': response.content}"
+      }
+    ],
+    "edges": [
+      {
+        "source": "start",
+        "target": "extract",
+        "is_conditional": false,
+        "condition_func": null,
+        "condition_map": null,
+        "router_name": null
+      },
+      {
+        "source": "extract",
+        "target": "interpret",
+        "is_conditional": false,
+        "condition_func": null,
+        "condition_map": null,
+        "router_name": null
+      },
+      {
+        "source": "interpret",
+        "target": "impact",
+        "is_conditional": false,
+        "condition_func": null,
+        "condition_map": null,
+        "router_name": null
+      },
+      {
+        "source": "impact",
+        "target": "opportunity",
+        "is_conditional": false,
+        "condition_func": null,
+        "condition_map": null,
+        "router_name": null
+      },
+      {
+        "source": "opportunity",
+        "target": "format",
+        "is_conditional": false,
+        "condition_func": null,
+        "condition_map": null,
+        "router_name": null
+      },
+      {
+        "source": "format",
+        "target": "end",
+        "is_conditional": false,
+        "condition_func": null,
+        "condition_map": null,
+        "router_name": null
+      }
+    ]
+  },
+  "stats": {
+    "rule_count": 5,
+    "ai_count": 0,
+    "total_nodes": 5,
+    "total_edges": 6,
+    "total_tools": 0
+  }
+}

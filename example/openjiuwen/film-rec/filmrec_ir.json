@@ -1,0 +1,214 @@
+{
+  "agent": {
+    "name": "FilmRec",
+    "llm_config": null,
+    "tools": [],
+    "state_fields": [
+      {
+        "name": "user_input",
+        "type": "str",
+        "default": null
+      },
+      {
+        "name": "preference",
+        "type": "str",
+        "default": null
+      },
+      {
+        "name": "candidates",
+        "type": "str",
+        "default": null
+      },
+      {
+        "name": "enriched",
+        "type": "str",
+        "default": null
+      },
+      {
+        "name": "ranked",
+        "type": "str",
+        "default": null
+      },
+      {
+        "name": "final_output",
+        "type": "str",
+        "default": null
+      }
+    ],
+    "global_vars": [
+      "CONFIG_PATH = Path(__file__).parent / 'config.yaml'"
+    ],
+    "tool_related_vars": [],
+    "tool_map_var_name": null,
+    "initial_inputs": {
+      "user_input": "",
+      "preference": "",
+      "candidates": "",
+      "enriched": "",
+      "ranked": "",
+      "final_output": ""
+    },
+    "example_inputs": {
+      "user_input": "",
+      "preference": "",
+      "candidates": "",
+      "enriched": "",
+      "ranked": "",
+      "final_output": ""
+    },
+    "dependency_files": []
+  },
+  "workflow": {
+    "entry_node": null,
+    "state_class_name": "FilmRecState",
+    "nodes": [
+      {
+        "name": "analyze",
+        "class_name": "AnalyzeComp",
+        "inputs": [
+          "messages",
+          "user_input"
+        ],
+        "outputs": [
+          "response",
+          "preference"
+        ],
+        "conversion_source": "rule",
+        "has_llm": true,
+        "has_tools": false,
+        "docstring": "节点 1 —— 偏好分析：从用户输入中提取观影偏好",
+        "converted_body": "llm = get_llm()\nmessages = [SystemMessage(content='你是一位资深影评人兼观影顾问。\\n用户会用自然语言描述他们的观影需求（可能是心情、喜欢的类型、看过的电影、某个演员/导演，甚至只是一个模糊的关键词）。\\n\\n请从用户输入中提取以下维度的偏好信息：\\n  1. 偏好类型（如：科幻、悬疑、爱情、动作、文艺等）\\n  2. 情绪/氛围偏好（如：轻松、烧脑、催泪、热血等）\\n  3. 时代偏好（如：经典老片、近年新片、不限）\\n  4. 地区偏好（如：好莱坞、日韩、欧洲、华语、不限）\\n  5. 其他关键线索（演员、导演、类似作品等）\\n\\n请以结构化方式输出分析结果。如果用户信息不足，请合理推断并标注。'), HumanMessage(content=f'用户说：{inputs['user_input']}')]\nresponse = await self._llm.invoke(\n    messages=messages\n)\nreturn {'preference': response.content}"
+      },
+      {
+        "name": "recommend",
+        "class_name": "RecommendComp",
+        "inputs": [
+          "messages",
+          "preference",
+          "user_input"
+        ],
+        "outputs": [
+          "response",
+          "candidates"
+        ],
+        "conversion_source": "rule",
+        "has_llm": true,
+        "has_tools": false,
+        "docstring": "节点 2 —— 推荐候选：基于偏好推荐 5 部电影",
+        "converted_body": "llm = get_llm()\nmessages = [SystemMessage(content='你是一位拥有海量观影经验的电影推荐专家。\\n基于下方的用户偏好分析，推荐 5 部最匹配的电影。\\n\\n要求：\\n  - 每部电影给出：中文片名、英文片名、上映年份、导演\\n  - 推荐的电影应尽量多样（不要全是同一个导演或同一系列）\\n  - 确保推荐的是真实存在的电影，不要编造\\n  - 用编号列表输出'), HumanMessage(content=f'用户原始输入：{inputs['user_input']}\\n\\n偏好分析：\\n{inputs['preference']}')]\nresponse = await self._llm.invoke(\n    messages=messages\n)\nreturn {'candidates': response.content}"
+      },
+      {
+        "name": "enrich",
+        "class_name": "EnrichComp",
+        "inputs": [
+          "messages",
+          "candidates"
+        ],
+        "outputs": [
+          "response",
+          "enriched"
+        ],
+        "conversion_source": "rule",
+        "has_llm": true,
+        "has_tools": false,
+        "docstring": "节点 3 —— 信息补充：为每部候选电影添加详细信息",
+        "converted_body": "llm = get_llm()\nmessages = [SystemMessage(content='你是一位专业的电影资料编辑。\\n请为下方的每部候选电影补充以下详细信息：\\n  1. 一句话剧情简介（无剧透）\\n  2. 核心看点 / 亮点（2-3 个）\\n  3. 适合人群（什么心情/场景下观看最佳）\\n  4. 豆瓣/IMDb 大致评分区间（凭你的知识给出）\\n\\n请保持编号与候选列表一致，输出结构清晰的详细信息。'), HumanMessage(content=f'候选电影列表：\\n{inputs['candidates']}')]\nresponse = await self._llm.invoke(\n    messages=messages\n)\nreturn {'enriched': response.content}"
+      },
+      {
+        "name": "rank",
+        "class_name": "RankComp",
+        "inputs": [
+          "messages",
+          "enriched",
+          "preference"
+        ],
+        "outputs": [
+          "response",
+          "ranked"
+        ],
+        "conversion_source": "rule",
+        "has_llm": true,
+        "has_tools": false,
+        "docstring": "节点 4 —— 排序打分：综合匹配度排序并给出推荐理由",
+        "converted_body": "llm = get_llm()\nmessages = [SystemMessage(content='你是一位观影决策顾问。\\n请根据用户的偏好和每部电影的详细信息，从以下维度综合打分：\\n  - 偏好匹配度 (1-10)\\n  - 口碑质量 (1-10)\\n  - 观影体验 (1-10)\\n  - 综合推荐指数 (三项均分)\\n\\n请以表格形式输出排序结果（综合推荐指数从高到低），\\n并为排名第一的电影写一段 2-3 句的「为什么最推荐它」。'), HumanMessage(content=f'用户偏好：\\n{inputs['preference']}\\n\\n电影详细信息：\\n{inputs['enriched']}')]\nresponse = await self._llm.invoke(\n    messages=messages\n)\nreturn {'ranked': response.content}"
+      },
+      {
+        "name": "format",
+        "class_name": "FormatComp",
+        "inputs": [
+          "messages",
+          "enriched",
+          "ranked",
+          "user_input",
+          "preference"
+        ],
+        "outputs": [
+          "response",
+          "final_output"
+        ],
+        "conversion_source": "rule",
+        "has_llm": true,
+        "has_tools": false,
+        "docstring": "节点 5 —— 格式化：输出最终精美推荐清单",
+        "converted_body": "llm = get_llm()\nmessages = [SystemMessage(content='你是一位出色的内容编辑。\\n请将下方的电影推荐结果整理为一份精美的 Markdown 推荐清单。\\n\\n格式要求：\\n  - 标题：「为你精选的电影推荐」\\n  - 开头：一段简短的个性化导语（基于用户偏好）\\n  - 正文：按推荐排序列出每部电影，包含片名、年份、导演、\\n          一句话简介、核心看点、推荐理由\\n  - 用 🥇🥈🥉 标记前三名\\n  - 末尾：一段「观影小贴士」（如搭配零食、观影顺序建议等，轻松有趣）'), HumanMessage(content=f'用户说：{inputs['user_input']}\\n\\n偏好分析：\\n{inputs['preference']}\\n\\n排序结果：\\n{inputs['ranked']}\\n\\n电影详情：\\n{inputs['enriched']}')]\nresponse = await self._llm.invoke(\n    messages=messages\n)\nreturn {'final_output': response.content}"
+      }
+    ],
+    "edges": [
+      {
+        "source": "start",
+        "target": "analyze",
+        "is_conditional": false,
+        "condition_func": null,
+        "condition_map": null,
+        "router_name": null
+      },
+      {
+        "source": "analyze",
+        "target": "recommend",
+        "is_conditional": false,
+        "condition_func": null,
+        "condition_map": null,
+        "router_name": null
+      },
+      {
+        "source": "recommend",
+        "target": "enrich",
+        "is_conditional": false,
+        "condition_func": null,
+        "condition_map": null,
+        "router_name": null
+      },
+      {
+        "source": "enrich",
+        "target": "rank",
+        "is_conditional": false,
+        "condition_func": null,
+        "condition_map": null,
+        "router_name": null
+      },
+      {
+        "source": "rank",
+        "target": "format",
+        "is_conditional": false,
+        "condition_func": null,
+        "condition_map": null,
+        "router_name": null
+      },
+      {
+        "source": "format",
+        "target": "end",
+        "is_conditional": false,
+        "condition_func": null,
+        "condition_map": null,
+        "router_name": null
+      }
+    ]
+  },
+  "stats": {
+    "rule_count": 5,
+    "ai_count": 0,
+    "total_nodes": 5,
+    "total_edges": 6,
+    "total_tools": 0
+  }
+}

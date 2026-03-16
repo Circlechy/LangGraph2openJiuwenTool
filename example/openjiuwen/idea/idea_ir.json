@@ -1,0 +1,179 @@
+{
+  "agent": {
+    "name": "Idea",
+    "llm_config": null,
+    "tools": [],
+    "state_fields": [
+      {
+        "name": "topic",
+        "type": "str",
+        "default": null
+      },
+      {
+        "name": "raw_ideas",
+        "type": "str",
+        "default": null
+      },
+      {
+        "name": "evaluation",
+        "type": "str",
+        "default": null
+      },
+      {
+        "name": "refined_idea",
+        "type": "str",
+        "default": null
+      },
+      {
+        "name": "final_output",
+        "type": "str",
+        "default": null
+      }
+    ],
+    "global_vars": [
+      "CONFIG_PATH = Path(__file__).parent / 'config.yaml'"
+    ],
+    "tool_related_vars": [],
+    "tool_map_var_name": null,
+    "initial_inputs": {
+      "topic": "",
+      "raw_ideas": "",
+      "evaluation": "",
+      "refined_idea": "",
+      "final_output": ""
+    },
+    "example_inputs": {
+      "topic": "",
+      "raw_ideas": "",
+      "evaluation": "",
+      "refined_idea": "",
+      "final_output": ""
+    },
+    "dependency_files": []
+  },
+  "workflow": {
+    "entry_node": null,
+    "state_class_name": "IdeaState",
+    "nodes": [
+      {
+        "name": "generate",
+        "class_name": "GenerateComp",
+        "inputs": [
+          "messages",
+          "topic"
+        ],
+        "outputs": [
+          "response",
+          "raw_ideas"
+        ],
+        "conversion_source": "rule",
+        "has_llm": true,
+        "has_tools": false,
+        "docstring": "节点 1 —— 头脑风暴：围绕主题生成多个 idea",
+        "converted_body": "llm = get_llm()\nmessages = [SystemMessage(content='你是一位极具创造力的创新顾问。用户会给你一个主题或领域，请围绕该主题头脑风暴，生成 5 个有创意、有商业/社会价值的 idea。每个 idea 用一句话概括核心思路，并编号列出。'), HumanMessage(content=f'主题：{inputs['topic']}')]\nresponse = await self._llm.invoke(\n    messages=messages\n)\nreturn {'raw_ideas': response.content}"
+      },
+      {
+        "name": "evaluate",
+        "class_name": "EvaluateComp",
+        "inputs": [
+          "messages",
+          "raw_ideas"
+        ],
+        "outputs": [
+          "evaluation",
+          "response"
+        ],
+        "conversion_source": "rule",
+        "has_llm": true,
+        "has_tools": false,
+        "docstring": "节点 2 —— 评估：对每个 idea 从多个维度打分",
+        "converted_body": "llm = get_llm()\nmessages = [SystemMessage(content='你是一位经验丰富的商业分析师。\\n请对以下 idea 列表逐一评估，评估维度包括：\\n  - 创新性 (1-10)\\n  - 可行性 (1-10)\\n  - 市场潜力 (1-10)\\n  - 综合评分 (三项均分)\\n请以表格形式输出评估结果，并在最后指出综合评分最高的 idea 编号。'), HumanMessage(content=f'以下是待评估的 idea 列表：\\n\\n{inputs['raw_ideas']}')]\nresponse = await self._llm.invoke(\n    messages=messages\n)\nreturn {'evaluation': response.content}"
+      },
+      {
+        "name": "refine",
+        "class_name": "RefineComp",
+        "inputs": [
+          "evaluation",
+          "messages",
+          "raw_ideas"
+        ],
+        "outputs": [
+          "response",
+          "refined_idea"
+        ],
+        "conversion_source": "rule",
+        "has_llm": true,
+        "has_tools": false,
+        "docstring": "节点 3 —— 精炼：深度完善最优 idea",
+        "converted_body": "llm = get_llm()\nmessages = [SystemMessage(content='你是一位产品策略专家。\\n基于下方的评估结果，选取综合评分最高的 idea，\\n并从以下方面深入展开：\\n  1. 核心价值主张\\n  2. 目标用户画像\\n  3. 关键功能 (列出 3-5 个)\\n  4. 初步商业模式\\n  5. 可能的技术方案概述\\n  6. 主要风险与应对策略\\n请输出详细的精炼方案。'), HumanMessage(content=f'原始 idea 列表：\\n{inputs['raw_ideas']}\\n\\n评估结果：\\n{inputs['evaluation']}')]\nresponse = await self._llm.invoke(\n    messages=messages\n)\nreturn {'refined_idea': response.content}"
+      },
+      {
+        "name": "format",
+        "class_name": "FormatComp",
+        "inputs": [
+          "messages",
+          "topic",
+          "refined_idea"
+        ],
+        "outputs": [
+          "final_output",
+          "response"
+        ],
+        "conversion_source": "rule",
+        "has_llm": true,
+        "has_tools": false,
+        "docstring": "节点 4 —— 格式化：输出最终结构化方案",
+        "converted_body": "llm = get_llm()\nmessages = [SystemMessage(content='你是一位专业的方案撰写者。\\n请将下方的精炼方案整理为一份清晰、专业的最终方案文档。\\n要求：\\n  - 使用 Markdown 格式\\n  - 包含标题、摘要、正文各部分\\n  - 语言精练、逻辑清晰\\n  - 在文档末尾附上\"下一步行动建议\"(3 条)\\n'), HumanMessage(content=f'主题：{inputs['topic']}\\n\\n精炼方案：\\n{inputs['refined_idea']}')]\nresponse = await self._llm.invoke(\n    messages=messages\n)\nreturn {'final_output': response.content}"
+      }
+    ],
+    "edges": [
+      {
+        "source": "start",
+        "target": "generate",
+        "is_conditional": false,
+        "condition_func": null,
+        "condition_map": null,
+        "router_name": null
+      },
+      {
+        "source": "generate",
+        "target": "evaluate",
+        "is_conditional": false,
+        "condition_func": null,
+        "condition_map": null,
+        "router_name": null
+      },
+      {
+        "source": "evaluate",
+        "target": "refine",
+        "is_conditional": false,
+        "condition_func": null,
+        "condition_map": null,
+        "router_name": null
+      },
+      {
+        "source": "refine",
+        "target": "format",
+        "is_conditional": false,
+        "condition_func": null,
+        "condition_map": null,
+        "router_name": null
+      },
+      {
+        "source": "format",
+        "target": "end",
+        "is_conditional": false,
+        "condition_func": null,
+        "condition_map": null,
+        "router_name": null
+      }
+    ]
+  },
+  "stats": {
+    "rule_count": 4,
+    "ai_count": 0,
+    "total_nodes": 4,
+    "total_edges": 5,
+    "total_tools": 0
+  }
+}

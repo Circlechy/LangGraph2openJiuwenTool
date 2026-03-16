@@ -1,0 +1,14 @@
+2026-02-12 17:14:00 | common | workflow.py | 289 | _invoke_task | default_trace_id | INFO | begin to invoke, input: {'input': '100加200等于多少？', 'is_end': False, 'loop_count': 0}
+2026-02-12 17:14:00 | common | checkpointer.py | 25 | pre_workflow_execute | default_trace_id | INFO | workflow: 1d0f0064c0124c72ac6f5fae8f1590f8 create or restore checkpoint from session: 265d753d-e60b-4671-b0f2-d8912fe15a9d
+2026-02-12 17:14:07 | common | checkpointer.py | 57 | post_workflow_execute | default_trace_id | INFO | clear checkpoint for workflow: 1d0f0064c0124c72ac6f5fae8f1590f8 in session: 265d753d-e60b-4671-b0f2-d8912fe15a9d
+2026-02-12 17:14:07 | common | checkpointer.py | 68 | post_workflow_execute | default_trace_id | INFO | clear session: 265d753d-e60b-4671-b0f2-d8912fe15a9d
+2026-02-12 17:14:07 | common | manager.py | 61 | stream_output | default_trace_id | INFO | Received END_FRAME, stopping stream output.
+2026-02-12 17:14:07 | common | emitter.py | 80 | close | default_trace_id | INFO | StreamQueue closed successfully, timeout: -1
+2026-02-12 17:14:07 | common | workflow.py | 309 | _invoke_task | default_trace_id | INFO | end to invoke, results=result={'output': {'thought': '用户直接提出了一个数学加法问题，需要使用计算器工具来得到答案。', 'tool_input': '100+200', 'loop_count': 1, 'selected_tool': 'Calculator', 'result': '300', 'is_end': True}} state=<WorkflowExecutionState.COMPLETED: 'COMPLETED'>
+2026-02-12 17:14:34 | common | workflow.py | 289 | _invoke_task | default_trace_id | INFO | begin to invoke, input: {'input': '深圳明天天气？', 'is_end': False, 'loop_count': 0}
+2026-02-12 17:14:34 | common | checkpointer.py | 25 | pre_workflow_execute | default_trace_id | INFO | workflow: 812089d6faf541ed9f6038c3c7db2b6a create or restore checkpoint from session: e03483ab-3973-462b-bbb7-5d9f01384c09
+2026-02-12 17:14:39 | common | checkpointer.py | 57 | post_workflow_execute | default_trace_id | INFO | clear checkpoint for workflow: 812089d6faf541ed9f6038c3c7db2b6a in session: e03483ab-3973-462b-bbb7-5d9f01384c09
+2026-02-12 17:14:39 | common | checkpointer.py | 68 | post_workflow_execute | default_trace_id | INFO | clear session: e03483ab-3973-462b-bbb7-5d9f01384c09
+2026-02-12 17:14:39 | common | manager.py | 61 | stream_output | default_trace_id | INFO | Received END_FRAME, stopping stream output.
+2026-02-12 17:14:39 | common | emitter.py | 80 | close | default_trace_id | INFO | StreamQueue closed successfully, timeout: -1
+2026-02-12 17:14:39 | common | workflow.py | 309 | _invoke_task | default_trace_id | INFO | end to invoke, results=result={'output': {'thought': '用户想查询深圳明天的天气情况', 'tool_input': '深圳 明天', 'loop_count': 1, 'selected_tool': 'Weather', 'result': '深圳 2026-02-13: 16~26°C, 白天晴, 夜间晴', 'is_end': True}} state=<WorkflowExecutionState.COMPLETED: 'COMPLETED'>
